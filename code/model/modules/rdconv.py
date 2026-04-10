@@ -104,9 +104,10 @@ class Conv2d_vd(nn.Module):
         return conv_weight_vd, self.conv.bias
 
 
-class DEConv(nn.Module):
+class RDConv(nn.Module):
+    """Regularized Difference Convolution (RDConv)"""
     def __init__(self, dim):
-        super(DEConv, self).__init__() 
+        super(RDConv, self).__init__() 
         self.conv1_1 = Conv2d_cd(dim, dim, 3, bias=True)
         self.conv1_2 = Conv2d_hd(dim, dim, 3, bias=True)
         self.conv1_3 = Conv2d_vd(dim, dim, 3, bias=True)

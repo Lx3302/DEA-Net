@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 from logger import plot_loss_log, plot_psnr_log
 from metric import psnr, ssim
 from model import DEANet
-from loss import ContrastLoss
+from loss import ContrastLoss, FeatureCRLoss
 from option_train import opt
 from data.data_loader import TrainDataset, TestDataset
 
@@ -54,11 +54,13 @@ def train(net, loader_train, loader_test, optim, criterion):
         x = x.to(opt.device)
         y = y.to(opt.device)
 
-        out = net(x)
+        out, feature_image = net(x)
+        loss_L1 = torch.tensor(0.0).to(opt.device)
+        loss_CR = torch.tensor(0.0).to(opt.device)
         if opt.w_loss_L1 > 0:
             loss_L1 = criterion[0](out, y)
         if opt.w_loss_CR > 0:
-            loss_CR = criterion[1](out, y, x)
+            loss_CR = criterion[1](x, y, feature_image)
         loss = opt.w_loss_L1 * loss_L1 + opt.w_loss_CR * loss_CR
         loss.backward()
         optim.step()
@@ -149,7 +151,8 @@ def test(net, loader_test):
         with torch.no_grad():
             H, W = inputs.shape[2:]
             inputs = pad_img(inputs, 4)
-            pred = net(inputs).clamp(0, 1)
+            pred, _ = net(inputs)
+            pred = pred.clamp(0, 1)
             pred = pred[:, :, :H, :W]
             # save_path = os.path.join(opt.saved_infer_dir, hazy_name[0])
             # save_image(pred, save_path)
@@ -195,7 +198,8 @@ if __name__ == "__main__":
 
     criterion = []
     criterion.append(nn.L1Loss().to(opt.device))
-    criterion.append(ContrastLoss(ablation=False))
+    cr_loss = FeatureCRLoss()
+    criterion.append(cr_loss.to(opt.device))
 
     optimizer = optim.Adam(params=filter(lambda x: x.requires_grad, net.parameters()), lr=opt.start_lr, betas=(0.9, 0.999),
                            eps=1e-08)

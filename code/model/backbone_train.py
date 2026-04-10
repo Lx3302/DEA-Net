@@ -55,6 +55,8 @@ class DEANet(nn.Module):
         # feature fusion
         self.mix1 = CGAFusion(base_dim * 4, reduction=8)
         self.mix2 = CGAFusion(base_dim * 2, reduction=4)
+        # 新增：将 Level3 特征投影到 RGB 空间用于 CR
+        self.proj_cr = nn.Conv2d(base_dim * 4, 3, kernel_size=1, stride=1, padding=0)
 
     def forward(self, x):
         x_down1 = self.down1(x)
@@ -96,4 +98,9 @@ class DEANet(nn.Module):
         x_up2 = self.up_level1_block4(x_up2)
         out = self.up3(x_up2)
 
-        return out
+        # 生成 feature_image
+        feature_image = self.proj_cr(x_level3_mix)
+        # 上采样到与原图相同尺寸
+        feature_image = F.interpolate(feature_image, size=x.shape[2:], mode='bilinear', align_corners=False)
+
+        return out, feature_image

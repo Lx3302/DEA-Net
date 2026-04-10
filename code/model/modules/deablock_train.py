@@ -1,13 +1,13 @@
 from torch import nn
 
-from .deconv import DEConv
+from .rdconv import RDConv
 from .cga import SpatialAttention, ChannelAttention, PixelAttention
 
 
 class DEABlockTrain(nn.Module):
     def __init__(self, conv, dim, kernel_size, reduction=8):
         super(DEABlockTrain, self).__init__()
-        self.conv1 = DEConv(dim)
+        self.conv1 = RDConv(dim)
         self.act1 = nn.ReLU(inplace=True)
         self.conv2 = conv(dim, dim, kernel_size, bias=True)
         self.sa = SpatialAttention()
@@ -31,7 +31,7 @@ class DEABlockTrain(nn.Module):
 class DEBlockTrain(nn.Module):
     def __init__(self, conv, dim, kernel_size):
         super(DEBlockTrain, self).__init__()
-        self.conv1 = DEConv(dim)
+        self.conv1 = RDConv(dim)
         self.act1 = nn.ReLU(inplace=True)
         self.conv2 = conv(dim, dim, kernel_size, bias=True)
 
